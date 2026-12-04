@@ -1,0 +1,60 @@
+
+name: HabitFlow Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "HabitFlow/**"
+      - ".github/workflows/android-apk.yml"
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.35.7"
+          channel: stable
+          cache: true
+
+      - name: Generate Android scaffold
+        working-directory: HabitFlow
+        run: |
+          flutter create . \
+            --platforms=android \
+            --org=com.habitflow \
+            --project-name=habitflow
+
+      - name: Apply Android configuration
+        working-directory: HabitFlow
+        run: |
+          cp -R platform_overlays/android/. android/
+
+      - name: Get dependencies
+        working-directory: HabitFlow
+        run: flutter pub get
+
+      - name: Build debug APK
+        working-directory: HabitFlow
+        run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HabitFlow-Android-APK
+          path: HabitFlow/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
